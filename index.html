@@ -19,9 +19,8 @@
   <link rel="manifest" href="manifest.json">
 
   <!-- Подключение VK Bridge SDK для работы внутри ВКонтакте -->
-  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+  <script src="https://unpkg.com"></script>
 
-  
   <style>
     * {
       box-sizing: border-box;
@@ -132,7 +131,8 @@
       0%, 100% { transform: scale(0.92); opacity: 0.85; }
       50% { transform: scale(1.08); opacity: 1; }
     }
-      flt-glass-pane, canvas {
+
+    flt-glass-pane, canvas {
       touch-action: none !important;
       -ms-touch-action: none !important;
       overscroll-behavior: none !important;
@@ -152,7 +152,40 @@
   </div>
 
   <script>
-    // 0. Блокировка системного свайпа «Назад» от краёв экрана в iOS Safari и WebView ВК
+    // 0. Разблокировка WebAudio и HTML5 Audio на iOS Safari / VK WebView по первому касанию
+    (function setupIosAudioUnlock() {
+      let unlocked = false;
+      const unlock = () => {
+        if (unlocked) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            if (!window._sharedAudioCtx) {
+              window._sharedAudioCtx = new AudioCtx();
+            }
+            if (window._sharedAudioCtx.state === 'suspended') {
+              window._sharedAudioCtx.resume();
+            }
+            const buffer = window._sharedAudioCtx.createBuffer(1, 1, 22050);
+            const source = window._sharedAudioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(window._sharedAudioCtx.destination);
+            source.start(0);
+          }
+          unlocked = true;
+          window.removeEventListener('touchstart', unlock, true);
+          window.removeEventListener('pointerdown', unlock, true);
+          window.removeEventListener('touchend', unlock, true);
+          window.removeEventListener('click', unlock, true);
+        } catch (e) {}
+      };
+      window.addEventListener('touchstart', unlock, true);
+      window.addEventListener('pointerdown', unlock, true);
+      window.addEventListener('touchend', unlock, true);
+      window.addEventListener('click', unlock, true);
+    })();
+
+    // 1. Блокировка системного свайпа «Назад» от краёв экрана в iOS Safari и WebView ВК
     document.addEventListener('touchstart', function (e) {
       if (e.touches.length === 1) {
         const touchX = e.touches[0].clientX;
@@ -169,7 +202,7 @@
       }
     }, { passive: false });
 
-    // 1. Подписка на события сворачивания/возврата вкладки в клиенте ВКонтакте
+    // 2. Подписка на события сворачивания/возврата вкладки в клиенте ВКонтакте
     if (window.vkBridge) {
       window.vkBridge.subscribe((event) => {
         if (!event || !event.detail) return;
@@ -182,8 +215,7 @@
       });
     }
 
-
-            // 2. Динамическая загрузка и инициализация Yandex Games SDK (строго внутри Яндекс Игр)
+    // 3. Динамическая загрузка и инициализация Yandex Games SDK (строго внутри Яндекс Игр)
     window.ysdkInstance = null;
     function initYandexSdk() {
       const isInIframe = window.parent !== window;
@@ -192,17 +224,15 @@
       if (!isInIframe || isVkLaunch || !isYandexDomain) return;
 
       const script = document.createElement('script');
-      script.src = 'https://yandex.ru' + '/games/sdk/v2';
+      script.src = 'https://yandex.ru';
       script.async = true;
       script.onload = () => {
         if (window.YaGames && typeof window.YaGames.init === 'function') {
           window.YaGames.init().then((ysdk) => {
             window.ysdkInstance = ysdk;
-            // Сообщаем Яндекс Играм, что игра готова к взаимодействию
             if (ysdk.features && ysdk.features.LoadingAPI) {
               ysdk.features.LoadingAPI.ready();
             }
-            // Синхронизация паузы звука со сворачиванием окна в Яндекс Играх
             ysdk.on('game_api_pause', () => window.dispatchEvent(new Event('blur')));
             ysdk.on('game_api_resume', () => window.dispatchEvent(new Event('focus')));
           }).catch(() => {});
@@ -211,8 +241,7 @@
       document.head.appendChild(script);
     }
 
-
-    // 3. Функция плавного скрытия прелоадера (вызывается из lib/main.dart)
+    // 4. Функция плавного скрытия прелоадера (вызывается из lib/main.dart)
     window.removeHtmlPreloader = function () {
       const preloader = document.getElementById('cosmic-preloader');
       if (preloader) {
