@@ -21,9 +21,7 @@
   <!-- Подключение VK Bridge SDK для работы внутри ВКонтакте -->
   <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 
-  <!-- Подключение Yandex Games SDK (активируется автоматически при запуске в Яндекс Играх) -->
-  <script src="https://yandex.ru/games/sdk/v2" async></script>
-
+  
   <style>
     * {
       box-sizing: border-box;
@@ -160,25 +158,32 @@
       });
     }
 
-        // 2. Инициализация Yandex Games SDK (строго внутри iframe Яндекс Игр, не на прямом URL и не в ВК)
+            // 2. Динамическая загрузка и инициализация Yandex Games SDK (строго внутри Яндекс Игр)
     window.ysdkInstance = null;
     function initYandexSdk() {
       const isInIframe = window.parent !== window;
       const isVkLaunch = window.location.search.includes('vk_app_id=');
-      if (!isInIframe || isVkLaunch) return;
+      const isYandexDomain = window.location.hostname.includes('yandex');
+      if (!isInIframe || isVkLaunch || !isYandexDomain) return;
 
-      if (window.YaGames && typeof window.YaGames.init === 'function') {
-        window.YaGames.init().then((ysdk) => {
-          window.ysdkInstance = ysdk;
-          // Сообщаем Яндекс Играм, что игра готова к взаимодействию
-          if (ysdk.features && ysdk.features.LoadingAPI) {
-            ysdk.features.LoadingAPI.ready();
-          }
-          // Синхронизация паузы звука со сворачиванием окна в Яндекс Играх
-          ysdk.on('game_api_pause', () => window.dispatchEvent(new Event('blur')));
-          ysdk.on('game_api_resume', () => window.dispatchEvent(new Event('focus')));
-        }).catch(() => {});
-      }
+      const script = document.createElement('script');
+      script.src = 'https://yandex.ru';
+      script.async = true;
+      script.onload = () => {
+        if (window.YaGames && typeof window.YaGames.init === 'function') {
+          window.YaGames.init().then((ysdk) => {
+            window.ysdkInstance = ysdk;
+            // Сообщаем Яндекс Играм, что игра готова к взаимодействию
+            if (ysdk.features && ysdk.features.LoadingAPI) {
+              ysdk.features.LoadingAPI.ready();
+            }
+            // Синхронизация паузы звука со сворачиванием окна в Яндекс Играх
+            ysdk.on('game_api_pause', () => window.dispatchEvent(new Event('blur')));
+            ysdk.on('game_api_resume', () => window.dispatchEvent(new Event('focus')));
+          }).catch(() => {});
+        }
+      };
+      document.head.appendChild(script);
     }
 
 
