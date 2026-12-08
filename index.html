@@ -27,6 +27,7 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none;
+      -webkit-user-select: none;
       user-select: none;
     }
 
@@ -37,6 +38,7 @@
       height: 100%;
       overflow: hidden;
       overscroll-behavior: none;
+      touch-action: none;
       background-color: #070512;
       background-image: radial-gradient(circle at 50% 35%, #1D173A 0%, #100C24 55%, #070512 100%);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -145,6 +147,23 @@
   </div>
 
   <script>
+    // 0. Блокировка системного свайпа «Назад» от краёв экрана в iOS Safari и WebView ВК
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 1) {
+        const touchX = e.touches[0].clientX;
+        const screenW = window.innerWidth;
+        if (touchX < 35 || touchX > screenW - 35) {
+          e.preventDefault();
+        }
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchmove', function (e) {
+      if (e.scale && e.scale !== 1) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
     // 1. Подписка на события сворачивания/возврата вкладки в клиенте ВКонтакте
     if (window.vkBridge) {
       window.vkBridge.subscribe((event) => {
@@ -167,7 +186,7 @@
       if (!isInIframe || isVkLaunch || !isYandexDomain) return;
 
       const script = document.createElement('script');
-      script.src = 'https://yandex.ru';
+      script.src = 'https://yandex.ru' + '/games/sdk/v2';
       script.async = true;
       script.onload = () => {
         if (window.YaGames && typeof window.YaGames.init === 'function') {
