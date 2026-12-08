@@ -19,7 +19,7 @@
   <link rel="manifest" href="manifest.json">
 
   <!-- Подключение VK Bridge SDK для работы внутри ВКонтакте -->
-  <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 
   <style>
     * {
@@ -202,8 +202,9 @@
       }
     }, { passive: false });
 
-    // 2. Подписка на события сворачивания/возврата вкладки в клиенте ВКонтакте
+    // 2. Ранний вызов VKWebAppInit и подписка на события сворачивания/возврата вкладки в ВК
     if (window.vkBridge) {
+      window.vkBridge.send('VKWebAppInit').catch(() => {});
       window.vkBridge.subscribe((event) => {
         if (!event || !event.detail) return;
         const type = event.detail.type;
@@ -224,7 +225,8 @@
       if (!isInIframe || isVkLaunch || !isYandexDomain) return;
 
       const script = document.createElement('script');
-      script.src = 'https://yandex.ru';
+      script.src = 'https://yandex.ru• /games/sdk/v2';
+
       script.async = true;
       script.onload = () => {
         if (window.YaGames && typeof window.YaGames.init === 'function') {
