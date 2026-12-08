@@ -160,9 +160,13 @@
       });
     }
 
-    // 2. Инициализация Yandex Games SDK (если игра запущена внутри Яндекс Игр)
+        // 2. Инициализация Yandex Games SDK (строго внутри iframe Яндекс Игр, не на прямом URL и не в ВК)
     window.ysdkInstance = null;
     function initYandexSdk() {
+      const isInIframe = window.parent !== window;
+      const isVkLaunch = window.location.search.includes('vk_app_id=');
+      if (!isInIframe || isVkLaunch) return;
+
       if (window.YaGames && typeof window.YaGames.init === 'function') {
         window.YaGames.init().then((ysdk) => {
           window.ysdkInstance = ysdk;
@@ -176,6 +180,7 @@
         }).catch(() => {});
       }
     }
+
 
     // 3. Функция плавного скрытия прелоадера (вызывается из lib/main.dart)
     window.removeHtmlPreloader = function () {
