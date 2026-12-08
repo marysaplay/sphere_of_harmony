@@ -132,6 +132,11 @@
       0%, 100% { transform: scale(0.92); opacity: 0.85; }
       50% { transform: scale(1.08); opacity: 1; }
     }
+      flt-glass-pane, canvas {
+      touch-action: none !important;
+      -ms-touch-action: none !important;
+      overscroll-behavior: none !important;
+    }
   </style>
 </head>
 <body>
@@ -176,6 +181,7 @@
         }
       });
     }
+
 
             // 2. Динамическая загрузка и инициализация Yandex Games SDK (строго внутри Яндекс Игр)
     window.ysdkInstance = null;
